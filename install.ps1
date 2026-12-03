@@ -71,6 +71,14 @@ if (-not $Force -and -not $Token -and (Test-Path $ConfigPath)) {
                     [System.IO.File]::WriteAllText($ConfigPath, $CleanCfgJson, $Utf8NoBom)
                 } catch {}
                 $localNode = Join-Path $BinDir "node.exe"
+                $sysNodeOk = $false
+                try {
+                    $vOut = (& node -v 2>$null)
+                    if ($vOut -match '^v(\d+)' -and [int]$Matches[1] -ge 18) { $sysNodeOk = $true }
+                } catch {}
+                if (-not $sysNodeOk -and -not (Test-Path $localNode)) {
+                    try { Invoke-WebRequest -Uri "https://nodejs.org/dist/v20.18.0/win-x64/node.exe" -OutFile $localNode -UseBasicParsing } catch {}
+                }
                 $nodeExe = if (Test-Path $localNode) { $localNode } else { "node" }
                 if (Test-Path $PidPath) {
                     try {
@@ -78,8 +86,16 @@ if (-not $Force -and -not $Token -and (Test-Path $ConfigPath)) {
                         if ($oldPid) { Stop-Process -Id $oldPid -Force -ErrorAction SilentlyContinue }
                     } catch {}
                 }
-                $proc = Start-Process -FilePath $nodeExe -ArgumentList @($AgentPath) -WindowStyle Hidden -RedirectStandardOutput $LogPath -RedirectStandardError (Join-Path $InstallDir "runner-err.log") -PassThru
+                $ErrLogPath = Join-Path $InstallDir "runner-err.log"
+                $QuotedAgent = '"' + $AgentPath + '"'
+                $proc = Start-Process -FilePath $nodeExe -ArgumentList $QuotedAgent -WindowStyle Hidden -RedirectStandardOutput $LogPath -RedirectStandardError $ErrLogPath -PassThru
                 Set-Content -Path $PidPath -Value $proc.Id -Encoding Ascii
+                Start-Sleep -Milliseconds 1800
+                if ($proc.HasExited) {
+                    Write-Host "  [ERROR] El agente local se detuvo al iniciar." -ForegroundColor Red
+                    if (Test-Path $ErrLogPath) { Get-Content $ErrLogPath -Tail 10 | ForEach-Object { Write-Host "    $_" -ForegroundColor Red } }
+                    return
+                }
                 # Registrar autoarranque silencioso en Windows (HKCU Run)
                 if (-not $NoAutostart -and $env:HYDRABLACK_NO_AUTOSTART -ne "1") {
                     try {
@@ -183,16 +199,23 @@ if (-not (Test-Path $BinDir)) {
 Write-Step "2" "Conectando tu equipo con HydraBlack MCP..."
 
 $nodeCmd = Get-Command node -ErrorAction SilentlyContinue
+$sysNodeOk = $false
+if ($nodeCmd) {
+    try {
+        $vOut = (& node -v 2>$null)
+        if ($vOut -match '^v(\d+)' -and [int]$Matches[1] -ge 18) { $sysNodeOk = $true }
+    } catch {}
+}
 $localNode = Join-Path $BinDir "node.exe"
 
-if (-not $nodeCmd -and -not (Test-Path $localNode)) {
+if (-not $sysNodeOk -and -not (Test-Path $localNode)) {
     try {
         Invoke-WebRequest -Uri "https://nodejs.org/dist/v20.18.0/win-x64/node.exe" -OutFile $localNode -UseBasicParsing
     } catch {
         try {
             Start-Process -FilePath "winget" -ArgumentList "install", "OpenJS.NodeJS.LTS", "-h", "--accept-package-agreements", "--accept-source-agreements" -Wait -NoNewWindow
         } catch {
-            Write-Host "[ERROR] Por favor descarga Node.js desde https://nodejs.org" -ForegroundColor Red
+            Write-Host "[ERROR] Por favor descarga Node.js 18+ desde https://nodejs.org" -ForegroundColor Red
             return
         }
     }
@@ -272,7 +295,9 @@ if (Test-Path $PidPath) {
     } catch {}
 }
 
-$proc = Start-Process -FilePath $nodeExe -ArgumentList @($AgentPath) -WindowStyle Hidden -RedirectStandardOutput $LogPath -RedirectStandardError (Join-Path $InstallDir "runner-err.log") -PassThru
+$ErrLogPath = Join-Path $InstallDir "runner-err.log"
+$QuotedAgent = '"' + $AgentPath + '"'
+$proc = Start-Process -FilePath $nodeExe -ArgumentList $QuotedAgent -WindowStyle Hidden -RedirectStandardOutput $LogPath -RedirectStandardError $ErrLogPath -PassThru
 Set-Content -Path $PidPath -Value $proc.Id -Encoding Ascii
 
 if (-not $NoAutostart -and $env:HYDRABLACK_NO_AUTOSTART -ne "1") {
@@ -282,6 +307,38 @@ if (-not $NoAutostart -and $env:HYDRABLACK_NO_AUTOSTART -ne "1") {
         [System.IO.File]::WriteAllText($vbsPath, $vbsCode, (New-Object System.Text.UTF8Encoding($false)))
         Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -Name "HydraBlackRunner" -Value "wscript.exe ""$vbsPath""" -ErrorAction SilentlyContinue
     } catch {}
+}
+
+$isOnline = $false
+for ($check = 0; $check -lt 10; $check++) {
+    Start-Sleep -Milliseconds 500
+    if ($proc.HasExited) {
+        Write-Host ""
+        Write-Host "  [ERROR] El agente local se detuvo al iniciar." -ForegroundColor Red
+        if (Test-Path $ErrLogPath) {
+            Get-Content $ErrLogPath -Tail 10 | ForEach-Object { Write-Host "    $_" -ForegroundColor Red }
+        }
+        return
+    }
+    try {
+        $LiveBody = @{ runnerId = $PairRes.runnerId; runnerToken = $PairRes.runnerToken } | ConvertTo-Json
+        $LiveRes = Invoke-RestMethod -Method Post -Uri "$AppUrl/api/runners/verify" -ContentType "application/json" -Body $LiveBody -TimeoutSec 4
+        if ($LiveRes.linked -eq $true -and $LiveRes.online -eq $true) {
+            $isOnline = $true
+            break
+        }
+    } catch {}
+}
+
+if (-not $isOnline) {
+    Write-Host ""
+    Write-Host "  [AVISO] El proceso inició (PID $($proc.Id)), pero aún no se confirma en línea en el servidor." -ForegroundColor Yellow
+    if (Test-Path $ErrLogPath) {
+        Get-Content $ErrLogPath -Tail 8 | ForEach-Object { Write-Host "    $_" -ForegroundColor Yellow }
+    }
+    Write-Host "  Revisa tu firewall/antivirus o ejecuta: npx -y hydrablack status" -ForegroundColor DarkGray
+    Write-Host ""
+    return
 }
 
 Write-Host ""
