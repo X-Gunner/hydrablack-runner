@@ -121,8 +121,16 @@ if (-not $Force -and -not $Token -and (Test-Path $ConfigPath)) {
                         ) -join [Environment]::NewLine
                         [System.IO.File]::WriteAllText($launcherPs1, $psLauncherCode, (New-Object System.Text.UTF8Encoding($false)))
                         $launchCmd = "powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File ""$launcherPs1"""
-                        try { & schtasks.exe /Create /F /SC ONLOGON /RL LIMITED /TN "HydraBlackRunner" /TR $launchCmd 2>$null | Out-Null } catch {}
-                        Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -Name "HydraBlackRunner" -Value $launchCmd -ErrorAction SilentlyContinue
+                        $taskCreated = $false
+                        try {
+                            & schtasks.exe /Create /F /SC ONLOGON /RL LIMITED /TN "HydraBlackRunner" /TR $launchCmd 2>$null | Out-Null
+                            if ($LASTEXITCODE -eq 0) { $taskCreated = $true }
+                        } catch {}
+                        if ($taskCreated) {
+                            Remove-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -Name "HydraBlackRunner" -ErrorAction SilentlyContinue
+                        } else {
+                            Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -Name "HydraBlackRunner" -Value $launchCmd -ErrorAction SilentlyContinue
+                        }
                     } catch {}
                 }
                 Write-Host "  ─────────────────────────────────────────────────────────────────────" -ForegroundColor DarkGray
@@ -344,8 +352,16 @@ if (-not $NoAutostart -and $env:HYDRABLACK_NO_AUTOSTART -ne "1") {
         ) -join [Environment]::NewLine
         [System.IO.File]::WriteAllText($launcherPs1, $psLauncherCode, (New-Object System.Text.UTF8Encoding($false)))
         $launchCmd = "powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File ""$launcherPs1"""
-        try { & schtasks.exe /Create /F /SC ONLOGON /RL LIMITED /TN "HydraBlackRunner" /TR $launchCmd 2>$null | Out-Null } catch {}
-        Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -Name "HydraBlackRunner" -Value $launchCmd -ErrorAction SilentlyContinue
+        $taskCreated = $false
+        try {
+            & schtasks.exe /Create /F /SC ONLOGON /RL LIMITED /TN "HydraBlackRunner" /TR $launchCmd 2>$null | Out-Null
+            if ($LASTEXITCODE -eq 0) { $taskCreated = $true }
+        } catch {}
+        if ($taskCreated) {
+            Remove-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -Name "HydraBlackRunner" -ErrorAction SilentlyContinue
+        } else {
+            Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -Name "HydraBlackRunner" -Value $launchCmd -ErrorAction SilentlyContinue
+        }
     } catch {}
 }
 

@@ -496,6 +496,19 @@ async function runRestart(flags) {
     runnerId: cfg.runnerId,
     runnerToken: cfg.runnerToken,
   });
+  if (!flags.noAutostart) {
+    configureAutostart({
+      nodeExe: process.execPath,
+      agentPath: paths.agentPath,
+      installDir: paths.installDir,
+      vbsPath: paths.vbsPath,
+      ps1Path: paths.ps1Path,
+      pidPath: paths.pidPath,
+      logPath: paths.logPath,
+      errLogPath: paths.errLogPath,
+      alreadyRunning: startRes.ok,
+    });
+  }
   if (!startRes.ok) {
     printStartFailure(startRes, paths.errLogPath);
     process.exit(1);
