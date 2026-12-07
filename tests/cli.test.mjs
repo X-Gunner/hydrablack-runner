@@ -34,8 +34,8 @@ describe("hydrablack CLI security & cross-platform invariants", () => {
     assert.equal(assertSafeOriginUrl("https://hydrablack.com/"), "https://hydrablack.com");
     assert.equal(assertSafeOriginUrl("http://127.0.0.1:3001/"), "http://127.0.0.1:3001");
     assert.throws(() => assertSafeOriginUrl("http://hydrablack.com"), /HTTPS/);
-    assert.throws(() => assertSafeOriginUrl("https://user:pass@hydrablack.com"), /credenciales/);
-    assert.throws(() => assertSafeOriginUrl("https://hydrablack.com\r\ncalc"), /inválida/);
+    assert.throws(() => assertSafeOriginUrl("https://user:pass@hydrablack.com"), /credentials/);
+    assert.throws(() => assertSafeOriginUrl("https://hydrablack.com\r\ncalc"), /Invalid/);
 
     assert.equal(
       assertSafeVerificationUrl(
@@ -50,11 +50,11 @@ describe("hydrablack CLI security & cross-platform invariants", () => {
           "https://evil.example/pair?code=ABC-123",
           "https://hydrablack.com",
         ),
-      /origen inesperado/,
+      /unexpected origin/,
     );
     assert.throws(
       () => assertSafeVerificationUrl("javascript:alert(1)", "https://hydrablack.com"),
-      /origen inesperado|malformada/,
+      /unexpected origin|Malformed/,
     );
   });
 
@@ -185,7 +185,7 @@ describe("hydrablack CLI security & cross-platform invariants", () => {
         [CLI_PATH, "--token", "hb_pair_e2e_token", "--no-autostart", "--app-url", baseUrl],
         { env, timeout: 15_000 },
       );
-      assert.match(connectOut.stdout, /HYDRABLACK MCP CONECTADO Y EN LÍNEA/);
+      assert.match(connectOut.stdout, /HYDRABLACK MCP CONNECTED AND ONLINE/);
       assert.ok(pollHits >= 1, "Runner agent must have contacted /runners/poll");
 
       const pidRaw = fs.readFileSync(path.join(spacedHome, "runner.pid"), "utf8").trim();
@@ -198,8 +198,8 @@ describe("hydrablack CLI security & cross-platform invariants", () => {
         [CLI_PATH, "status", "--app-url", baseUrl],
         { env, timeout: 10_000 },
       );
-      assert.match(statusOut.stdout, /En línea/);
-      assert.match(statusOut.stdout, /Activo \(PID/);
+      assert.match(statusOut.stdout, /Online/);
+      assert.match(statusOut.stdout, /Running \(PID/);
 
       // 3. Uninstall unlinks remotely, kills daemon, and deletes spaced ~/.hydrablack
       const uninstallOut = await execFileAsync(
@@ -207,7 +207,7 @@ describe("hydrablack CLI security & cross-platform invariants", () => {
         [CLI_PATH, "uninstall", "--app-url", baseUrl],
         { env, timeout: 10_000 },
       );
-      assert.match(uninstallOut.stdout, /desinstalado completamente/);
+      assert.match(uninstallOut.stdout, /completely uninstalled/);
       assert.equal(unlinked, true);
       assert.equal(fs.existsSync(spacedHome), false);
       assert.equal(isProcessAlive(spawnedPid), false);

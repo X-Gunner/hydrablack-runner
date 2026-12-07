@@ -17,11 +17,11 @@ LEGACY_DIR="$HOME/.argon-mcp"
 CONFIG_PATH="$INSTALL_DIR/config.json"
 
 echo -e ""
-echo -e "  ${WHITE}HYDRABLACK MCP${NC}  ${GRAY}·  Desinstalación limpia${NC}"
+echo -e "  ${WHITE}HYDRABLACK MCP${NC}  ${GRAY}·  Clean uninstall${NC}"
 echo -e "  ${GRAY}─────────────────────────────────────────────────────────────────────${NC}"
-echo -e "  ${GRAY}Desvinculando equipo y limpiando archivos locales...${NC}"
+echo -e "  ${GRAY}Unlinking device and cleaning up local files...${NC}"
 
-# 1. Desvincular del servidor y revocar credencial si existe config.json
+# 1. Unlink from server and revoke credentials if config.json exists
 if [ -f "$CONFIG_PATH" ]; then
   EXISTING_ID="$(sed -n 's/.*"runnerId"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$CONFIG_PATH" | head -n1 || true)"
   EXISTING_TOKEN="$(sed -n 's/.*"runnerToken"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$CONFIG_PATH" | head -n1 || true)"
@@ -32,7 +32,7 @@ if [ -f "$CONFIG_PATH" ]; then
   fi
 fi
 
-# 2. Detener servicio de usuario (Linux systemd / macOS LaunchAgent) en silencio
+# 2. Stop user service (Linux systemd / macOS LaunchAgent) quietly
 if command -v systemctl >/dev/null 2>&1; then
   systemctl --user stop hydrablack-runner.service >/dev/null 2>&1 || true
   systemctl --user disable hydrablack-runner.service >/dev/null 2>&1 || true
@@ -48,7 +48,7 @@ if [ "$(uname -s)" = "Darwin" ]; then
   fi
 fi
 
-# 3. Terminar procesos propios de HydraBlack únicamente
+# 3. Stop only HydraBlack runner processes
 for DIR in "$INSTALL_DIR" "$LEGACY_DIR"; do
   if [ -f "$DIR/runner.pid" ]; then
     PID="$(cat "$DIR/runner.pid" 2>/dev/null || echo "")"
@@ -61,7 +61,7 @@ done
 pkill -f "\.hydrablack/agent\.mjs" >/dev/null 2>&1 || true
 pkill -f "\.argon-mcp/agent\.mjs" >/dev/null 2>&1 || true
 
-# 4. Limpiar PATH en perfiles de shell
+# 4. Clean PATH entries from shell profiles
 for PROFILE in "$HOME/.bashrc" "$HOME/.zshrc" "$HOME/.profile"; do
   if [ -f "$PROFILE" ]; then
     if grep -q '\.hydrablack/bin' "$PROFILE" 2>/dev/null || grep -q '\.argon-mcp/bin' "$PROFILE" 2>/dev/null; then
@@ -75,9 +75,9 @@ for PROFILE in "$HOME/.bashrc" "$HOME/.zshrc" "$HOME/.profile"; do
   fi
 done
 
-# 5. Eliminar carpetas locales
+# 5. Remove local directories
 rm -rf "$INSTALL_DIR" "$LEGACY_DIR"
 
 echo -e ""
-echo -e "  ${GREEN}✔${NC}  ${WHITE}HydraBlack MCP desinstalado y desvinculado correctamente.${NC}"
-echo -e "  ${GRAY}Tu equipo quedó 100% limpio sin archivos ni procesos residuales.${NC}\n"
+echo -e "  ${GREEN}✔${NC}  ${WHITE}HydraBlack MCP uninstalled and unlinked successfully.${NC}"
+echo -e "  ${GRAY}Your machine is 100% clean with no leftover files or processes.${NC}\n"

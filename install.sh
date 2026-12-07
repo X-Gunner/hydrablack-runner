@@ -36,8 +36,8 @@ print_banner() {
     sleep 0.025
   done
   echo -e ""
-  echo -e "  ${WHITE}HYDRABLACK MCP${NC}  ${GRAY}·  v5.6.0  ·  $(uname -s) ($(uname -m))${NC}"
-  echo -e "  ${GRAY}Conexión cifrada punto a punto con tus asistentes de IA (Gemini, Claude, Muse y más)${NC}"
+  echo -e "  ${WHITE}HYDRABLACK MCP${NC}  ${GRAY}·  v5.6.1  ·  $(uname -s) ($(uname -m))${NC}"
+  echo -e "  ${GRAY}End-to-end encrypted bridge for your AI assistants (Gemini, Claude, ChatGPT & Muse)${NC}"
   echo -e "  ${GRAY}─────────────────────────────────────────────────────────────────────${NC}"
   echo -e ""
 }
@@ -93,16 +93,16 @@ if [ "$FORCE_REPAIR" -eq 0 ] && [ -z "$ARG_TOKEN" ] && [ -z "$EMBEDDED_TOKEN" ] 
         "$BIN_DIR/hydrablack-runner" restart >/dev/null 2>&1 || true
       fi
       echo -e "  ${GRAY}─────────────────────────────────────────────────────────────────────${NC}"
-      echo -e "  ${GREEN}✔${NC}  ${WHITE}ESTE DISPOSITIVO YA ESTÁ VINCULADO Y EN LÍNEA${NC}"
+      echo -e "  ${GREEN}✔${NC}  ${WHITE}THIS DEVICE IS ALREADY LINKED AND ONLINE${NC}"
       echo -e "  ${GRAY}─────────────────────────────────────────────────────────────────────${NC}"
-      echo -e "    ${GRAY}Dispositivo:${NC}     ${WHITE}$LINKED_NAME${NC} ${GRAY}($EXISTING_ID)${NC}"
-      echo -e "    ${GRAY}Herramientas:${NC}    ${WHITE}62 herramientas locales listas${NC}"
-      echo -e "    ${GRAY}Estado:${NC}          ${GREEN}● Activo en segundo plano${NC}"
-      echo -e "    ${GRAY}Endpoint MCP:${NC}    ${ULINE}$APP_URL/mcp${NC}"
-      echo -e "    ${GRAY}Comandos CLI:${NC}    ${GRAY}hydrablack-runner status | logs | stop | uninstall${NC}"
+      echo -e "    ${GRAY}Device:${NC}          ${WHITE}$LINKED_NAME${NC} ${GRAY}($EXISTING_ID)${NC}"
+      echo -e "    ${GRAY}Tools:${NC}           ${WHITE}62 local MCP tools ready${NC}"
+      echo -e "    ${GRAY}Status:${NC}          ${GREEN}● Active in background${NC}"
+      echo -e "    ${GRAY}MCP Endpoint:${NC}    ${ULINE}$APP_URL/mcp${NC}"
+      echo -e "    ${GRAY}CLI Commands:${NC}    ${GRAY}hydrablack-runner status | logs | stop | uninstall${NC}"
       echo -e ""
-      echo -e "  ${WHITE}Listo para usar con tus asistentes de IA (Gemini, Claude, Muse y más).${NC}"
-      echo -e "  ${GRAY}Puedes cerrar esta terminal con seguridad.${NC}\n"
+      echo -e "  ${WHITE}Ready to use with Gemini, Claude, ChatGPT, and Meta Muse.${NC}"
+      echo -e "  ${GRAY}You can safely close this terminal.${NC}\n"
       exit 0
     fi
   fi
@@ -130,7 +130,7 @@ if [ -z "$PAIR_TOKEN" ]; then
       MACHINE_FP="$(printf '%s' "hb:$RAW_MID" | shasum -a 256 | awk '{print $1}')"
     fi
   fi
-  step "1" "Iniciando vinculación segura con tu navegador..."
+  step "1" "Starting secure browser pairing..."
   if [ -n "$MACHINE_FP" ]; then
     DEV_PAYLOAD="{\"hostname\":\"$HOST_TMP\",\"platform\":\"$PLAT_TMP\",\"machineFingerprint\":\"$MACHINE_FP\"}"
   else
@@ -141,7 +141,7 @@ if [ -z "$PAIR_TOKEN" ]; then
     -d "$DEV_PAYLOAD" || true)"
 
   if [ -z "$DEV_JSON" ]; then
-    echo -e "  ${RED}[ERROR] No se pudo iniciar la sesión de vinculación en $APP_URL.${NC}"
+    echo -e "  ${RED}[ERROR] Failed to start pairing session on $APP_URL.${NC}"
     exit 1
   fi
 
@@ -149,8 +149,8 @@ if [ -z "$PAIR_TOKEN" ]; then
   USER_CODE="$(printf '%s' "$DEV_JSON" | sed -n 's/.*"userCode":"\([^"]*\)".*/\1/p')"
   VERIFY_URL="$(printf '%s' "$DEV_JSON" | sed -n 's/.*"verificationUrl":"\([^"]*\)".*/\1/p')"
 
-  echo -e "\n  ${GRAY}│${NC}  ${GREEN}●${NC} ${GRAY}Código de vinculación:${NC}  ${WHITE}$USER_CODE${NC}"
-  echo -e "  ${GRAY}│${NC}    ${GRAY}Enlace:${NC} ${ULINE}$VERIFY_URL${NC}\n"
+  echo -e "\n  ${GRAY}│${NC}  ${GREEN}●${NC} ${GRAY}Pairing code:${NC}          ${WHITE}$USER_CODE${NC}"
+  echo -e "  ${GRAY}│${NC}    ${GRAY}Link:${NC} ${ULINE}$VERIFY_URL${NC}\n"
 
   if command -v xdg-open >/dev/null 2>&1; then
     xdg-open "$VERIFY_URL" >/dev/null 2>&1 || true
@@ -165,20 +165,20 @@ if [ -z "$PAIR_TOKEN" ]; then
     STATUS_VAL="$(printf '%s' "$POLL_JSON" | sed -n 's/.*"status":"\([^"]*\)".*/\1/p')"
     if [ "$STATUS_VAL" = "authorized" ]; then
       PAIR_TOKEN="$(printf '%s' "$POLL_JSON" | sed -n 's/.*"pairingToken":"\([^"]*\)".*/\1/p')"
-      printf "\r  ${GREEN}✔${NC} ${WHITE}Autorización confirmada correctamente.${NC}              \n"
+      printf "\r  ${GREEN}✔${NC} ${WHITE}Authorization confirmed successfully.${NC}              \n"
       break
     fi
     for s in 0 1 2 3 4 5 6 7 8 9; do
       CH="${SPIN:$(( (ATTEMPTS * 10 + s) % 10 )):1}"
       SEC=$(( (ATTEMPTS * 25 + s * 2) / 10 ))
-      printf "\r  ${GREEN}%s${NC} ${GRAY}Esperando autorización en el navegador (%ss)...${NC}   " "$CH" "$SEC"
+      printf "\r  ${GREEN}%s${NC} ${GRAY}Waiting for browser authorization (%ss)...${NC}   " "$CH" "$SEC"
       sleep 0.25
     done
     ATTEMPTS=$((ATTEMPTS + 1))
   done
 
   if [ -z "$PAIR_TOKEN" ]; then
-    echo -e "\n${RED}[ERROR] Tiempo de espera agotado para autorizar el equipo.${NC}"
+    echo -e "\n${RED}[ERROR] Timed out waiting for device authorization.${NC}"
     exit 1
   fi
 fi
@@ -193,7 +193,7 @@ mkdir -p "$BIN_DIR"
 
 OS="$(uname -s)"
 ARCH="$(uname -m)"
-step "2" "Conectando tu equipo con HydraBlack MCP..."
+step "2" "Connecting your machine to HydraBlack MCP..."
 
 # ==============================================================================
 # Zero-Dependency Node.js 20+ Runtime Bootstrap
@@ -235,14 +235,14 @@ if [ "$NEED_STANDALONE" -eq 1 ]; then
     chmod +x "$BIN_DIR/node"
     NODE_BIN="$BIN_DIR/node"
   else
-    echo -e "${RED}[ERROR] No se pudo preparar el entorno de ejecución.${NC}"
-    echo "Por favor instala Node.js (v18+) manualmente desde https://nodejs.org"
+    echo -e "${RED}[ERROR] Could not prepare runtime environment.${NC}"
+    echo "Please install Node.js (v18+) manually from https://nodejs.org"
     exit 1
   fi
 fi
 
 # ==============================================================================
-# Emparejamiento con el Gateway
+# Gateway Pairing
 # ==============================================================================
 HOST_NAME="$(hostname 2>/dev/null || echo 'local-runner')"
 OS_PLATFORM="$(uname -s | tr '[:upper:]' '[:lower:]')-$(uname -m)"
@@ -255,10 +255,10 @@ console.log(crypto.createHash("sha256").update([mid,os.hostname(),os.userInfo().
 
 PAIR_RESPONSE="$(curl -fsSL -X POST "$GATEWAY_URL/runners/pair" \
   -H "Content-Type: application/json" \
-  -d "{\"pairingToken\":\"$PAIR_TOKEN\",\"hostname\":\"$HOST_NAME\",\"platform\":\"$OS_PLATFORM\",\"version\":\"5.6.0\",\"hardwareFingerprint\":\"$HW_FP\"}" || true)"
+  -d "{\"pairingToken\":\"$PAIR_TOKEN\",\"hostname\":\"$HOST_NAME\",\"platform\":\"$OS_PLATFORM\",\"version\":\"5.6.1\",\"hardwareFingerprint\":\"$HW_FP\"}" || true)"
 
 if [ -z "$PAIR_RESPONSE" ]; then
-  echo -e "${RED}[ERROR] No se pudo conectar al Gateway en $GATEWAY_URL.${NC}"
+  echo -e "${RED}[ERROR] Could not connect to Gateway at $GATEWAY_URL.${NC}"
   exit 1
 fi
 
@@ -270,12 +270,12 @@ let data;
 try {
   data = JSON.parse(process.env.PAIR_RESPONSE);
 } catch (e) {
-  console.error("Respuesta no válida del Gateway:", process.env.PAIR_RESPONSE);
+  console.error("Invalid gateway response:", process.env.PAIR_RESPONSE);
   process.exit(1);
 }
 
 if (!data.ok || !data.runnerId || !data.runnerToken) {
-  console.error("Error al emparejar:", data.error || data);
+  console.error("Failed to pair runner:", data.error || data);
   process.exit(1);
 }
 
@@ -324,24 +324,24 @@ COMMAND="${1:-status}"
 case "$COMMAND" in
   status)
     if [ -f "$INSTALL_DIR/runner.pid" ] && kill -0 "$(cat "$INSTALL_DIR/runner.pid" 2>/dev/null)" 2>/dev/null; then
-      echo "HydraBlack Runner: ACTIVO en segundo plano (PID $(cat "$INSTALL_DIR/runner.pid"))"
+      echo "HydraBlack Runner: ACTIVE in background (PID $(cat "$INSTALL_DIR/runner.pid"))"
     elif command -v systemctl >/dev/null 2>&1 && systemctl --user is-active --quiet hydrablack-runner.service 2>/dev/null; then
-      echo "HydraBlack Runner: ACTIVO vía systemd (hydrablack-runner.service)"
+      echo "HydraBlack Runner: ACTIVE via systemd (hydrablack-runner.service)"
     elif [ "$(uname -s)" = "Darwin" ] && launchctl list | grep -q "com.hydrablack.runner"; then
-      echo "HydraBlack Runner: ACTIVO vía macOS LaunchAgent (com.hydrablack.runner)"
+      echo "HydraBlack Runner: ACTIVE via macOS LaunchAgent (com.hydrablack.runner)"
     else
-      echo "HydraBlack Runner: DETENIDO"
+      echo "HydraBlack Runner: STOPPED"
     fi
     ;;
   logs)
     if [ -f "$INSTALL_DIR/runner.log" ]; then
       tail -f "$INSTALL_DIR/runner.log"
     else
-      echo "No hay archivo de logs en $INSTALL_DIR/runner.log"
+      echo "No log file found at $INSTALL_DIR/runner.log"
     fi
     ;;
   stop)
-    echo "Deteniendo HydraBlack Runner..."
+    echo "Stopping HydraBlack Runner..."
     if command -v systemctl >/dev/null 2>&1; then
       systemctl --user stop hydrablack-runner.service 2>/dev/null || true
     fi
@@ -353,20 +353,20 @@ case "$COMMAND" in
       rm -f "$INSTALL_DIR/runner.pid"
     fi
     pkill -f "$INSTALL_DIR/agent.mjs" 2>/dev/null || true
-    echo "Servicio detenido."
+    echo "Service stopped."
     ;;
   restart)
     "$0" stop
     sleep 1
     nohup "$NODE_BIN" "$INSTALL_DIR/agent.mjs" > "$INSTALL_DIR/runner.log" 2>&1 < /dev/null &
     echo $! > "$INSTALL_DIR/runner.pid"
-    echo "HydraBlack Runner reiniciado con PID $(cat "$INSTALL_DIR/runner.pid")"
+    echo "HydraBlack Runner restarted with PID $(cat "$INSTALL_DIR/runner.pid")"
     ;;
   uninstall)
     curl -fsSL "https://hydrablack.com/uninstall.sh" | bash
     ;;
   *)
-    echo "Uso: hydrablack-runner {status|logs|restart|stop|uninstall}"
+    echo "Usage: hydrablack-runner {status|logs|restart|stop|uninstall}"
     exit 1
     ;;
 esac
@@ -460,13 +460,13 @@ RUNNER_ID="$(grep -o '"runnerId"[^,]*' "$CONFIG_PATH" 2>/dev/null | cut -d'"' -f
 
 echo -e ""
 echo -e "  ${GRAY}─────────────────────────────────────────────────────────────────────${NC}"
-echo -e "  ${GREEN}✔${NC}  ${WHITE}HYDRABLACK MCP INSTALADO Y EN LÍNEA${NC}"
+echo -e "  ${GREEN}✔${NC}  ${WHITE}HYDRABLACK MCP INSTALLED AND ONLINE${NC}"
 echo -e "  ${GRAY}─────────────────────────────────────────────────────────────────────${NC}"
-echo -e "    ${GRAY}Dispositivo:${NC}     ${WHITE}$HOST_NAME${NC} ${GRAY}($RUNNER_ID)${NC}"
-echo -e "    ${GRAY}Herramientas:${NC}    ${WHITE}62 herramientas locales listas${NC}"
-echo -e "    ${GRAY}Estado:${NC}          ${GREEN}● Activo en segundo plano${NC}"
-echo -e "    ${GRAY}Endpoint MCP:${NC}    ${ULINE}$APP_URL/mcp${NC}"
-echo -e "    ${GRAY}Comandos CLI:${NC}    ${GRAY}hydrablack-runner status | logs | stop | uninstall${NC}"
+echo -e "    ${GRAY}Device:${NC}          ${WHITE}$HOST_NAME${NC} ${GRAY}($RUNNER_ID)${NC}"
+echo -e "    ${GRAY}Tools:${NC}           ${WHITE}62 local MCP tools ready${NC}"
+echo -e "    ${GRAY}Status:${NC}          ${GREEN}● Active in background${NC}"
+echo -e "    ${GRAY}MCP Endpoint:${NC}    ${ULINE}$APP_URL/mcp${NC}"
+echo -e "    ${GRAY}CLI Commands:${NC}    ${GRAY}hydrablack-runner status | logs | stop | uninstall${NC}"
 echo -e ""
-echo -e "  ${WHITE}Listo para usar con tus asistentes de IA (Gemini, Claude, Muse y más).${NC}"
-echo -e "  ${GRAY}Puedes cerrar esta terminal con seguridad.${NC}\n"
+echo -e "  ${WHITE}Ready to use with Gemini, Claude, ChatGPT, and Meta Muse.${NC}"
+echo -e "  ${GRAY}You can safely close this terminal.${NC}\n"

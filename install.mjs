@@ -13,7 +13,7 @@ const isFullRoot = args.includes("--full") || args.includes("full");
 const disableOta = args.includes("--disable-ota") || process.env.HYDRABLACK_DISABLE_OTA === "1";
 
 if (!pairToken) {
-  console.error("Uso: node install.mjs <hb_pair_token> [--full] [--disable-ota]");
+  console.error("Usage: node install.mjs <hb_pair_token> [--full] [--disable-ota]");
   process.exit(1);
 }
 
@@ -23,7 +23,7 @@ async function main() {
   const installDir = path.join(os.homedir(), ".hydrablack");
   fs.mkdirSync(installDir, { recursive: true });
 
-  console.log("Emparejando equipo '" + hostname + "' (" + platform + ")...");
+  console.log("Pairing device '" + hostname + "' (" + platform + ")...");
   const pairRes = await fetch(GATEWAY_URL + "/runners/pair", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -31,13 +31,13 @@ async function main() {
       pairingToken: pairToken,
       hostname,
       platform,
-      version: "5.6.0",
+      version: "5.6.1",
     }),
   });
 
   const data = await pairRes.json().catch(() => ({}));
   if (!pairRes.ok || !data.ok || !data.runnerId || !data.runnerToken) {
-    console.error("Error al vincular runner:", data.error || pairRes.statusText);
+    console.error("Failed to pair runner:", data.error || pairRes.statusText);
     process.exit(1);
   }
 
@@ -54,10 +54,10 @@ async function main() {
   fs.writeFileSync(configPath, JSON.stringify(cfg, null, 2), { mode: 0o600 });
 
   const agentPath = path.join(installDir, "agent.mjs");
-  console.log("Descargando agente local y verificando SHA-256...");
+  console.log("Downloading local agent and verifying SHA-256...");
   const agentRes = await fetch(APP_URL + "/runner-agent.mjs");
   if (!agentRes.ok) {
-    console.error("No se pudo descargar el agente:", agentRes.status);
+    console.error("Failed to download agent:", agentRes.status);
     process.exit(1);
   }
   const expectedSha = (agentRes.headers.get("x-runner-sha256") || "").trim().toLowerCase();
@@ -65,7 +65,7 @@ async function main() {
   if (expectedSha) {
     const actualSha = crypto.createHash("sha256").update(agentCode, "utf8").digest("hex");
     if (actualSha !== expectedSha) {
-      console.error("Error de integridad: checksum SHA-256 inválido.");
+      console.error("Integrity check failed: invalid SHA-256 checksum.");
       process.exit(1);
     }
   }
@@ -80,11 +80,11 @@ async function main() {
   });
   child.unref();
 
-  console.log("Listo. Equipo conectado (" + data.runnerId + ").");
-  console.log("Carpetas habilitadas:", allowedRoots.join(", "));
+  console.log("Ready. Device connected (" + data.runnerId + ").");
+  console.log("Allowed folders:", allowedRoots.join(", "));
 }
 
 main().catch((err) => {
-  console.error("Error fatal:", err.message || err);
+  console.error("Fatal error:", err.message || err);
   process.exit(1);
 });

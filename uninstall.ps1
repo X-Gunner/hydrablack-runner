@@ -15,11 +15,11 @@ $configPath = Join-Path $installDir "config.json"
 
 Write-Host ""
 Write-Host "  HYDRABLACK MCP" -NoNewline -ForegroundColor White
-Write-Host "  ·  Desinstalación limpia" -ForegroundColor DarkGray
+Write-Host "  ·  Clean uninstall" -ForegroundColor DarkGray
 Write-Host "  ─────────────────────────────────────────────────────────────────────" -ForegroundColor DarkGray
-Write-Host "  Desvinculando equipo y limpiando archivos locales..." -ForegroundColor DarkGray
+Write-Host "  Unlinking device and cleaning up local files..." -ForegroundColor DarkGray
 
-# 1. Desvincular del servidor y revocar credencial si existe config.json
+# 1. Unlink from server and revoke credentials if config.json exists
 if (Test-Path $configPath) {
     try {
         $cfg = Get-Content $configPath -Raw | ConvertFrom-Json
@@ -33,7 +33,7 @@ if (Test-Path $configPath) {
     } catch {}
 }
 
-# 2. Detener procesos propios de HydraBlack únicamente
+# 2. Stop only HydraBlack runner processes
 Get-CimInstance Win32_Process -Filter "Name = 'node.exe'" -ErrorAction SilentlyContinue | Where-Object {
     $_.CommandLine -like "*.hydrablack*agent.mjs*" -or $_.CommandLine -like "*.argon-mcp*agent.mjs*"
 } | ForEach-Object {
@@ -48,7 +48,7 @@ foreach ($d in @($installDir, $legacyDir)) {
     }
 }
 
-# 3. Limpiar autoarranque y PATH de usuario en Windows
+# 3. Remove Windows autostart and clean user PATH
 Remove-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -Name "HydraBlackRunner" -ErrorAction SilentlyContinue
 $userPath = [System.Environment]::GetEnvironmentVariable("Path", "User")
 if ($userPath) {
@@ -61,7 +61,7 @@ if ($userPath) {
     }) -join ';'
 }
 
-# 4. Eliminar carpetas locales
+# 4. Remove local directories
 if (Test-Path $installDir) {
     Remove-Item -Path $installDir -Recurse -Force -ErrorAction SilentlyContinue
 }
@@ -71,6 +71,6 @@ if (Test-Path $legacyDir) {
 
 Write-Host ""
 Write-Host "  ✔  " -NoNewline -ForegroundColor Green
-Write-Host "HydraBlack MCP desinstalado y desvinculado correctamente." -ForegroundColor White
-Write-Host "  Tu equipo quedó 100% limpio sin archivos ni procesos residuales." -ForegroundColor DarkGray
+Write-Host "HydraBlack MCP uninstalled and unlinked successfully." -ForegroundColor White
+Write-Host "  Your machine is 100% clean with no leftover files or processes." -ForegroundColor DarkGray
 Write-Host ""

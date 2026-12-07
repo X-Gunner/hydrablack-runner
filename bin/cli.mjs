@@ -103,38 +103,38 @@ function printHeader() {
 
 function printHelp() {
   printHeader();
-  console.log("  Uso:");
+  console.log("  Usage:");
   console.log(
-    `    ${c.bold("npx -y hydrablack")}                Conecta este equipo y arranca el agente`,
+    `    ${c.bold("npx -y hydrablack")}                Connect this machine and start the local agent`,
   );
   console.log(
-    `    ${c.bold("npx -y hydrablack status")}         Verifica proceso local y estado en línea`,
+    `    ${c.bold("npx -y hydrablack status")}         Check local process and live online status`,
   );
   console.log(
-    `    ${c.bold("npx -y hydrablack logs")}           Muestra los últimos logs del agente`,
+    `    ${c.bold("npx -y hydrablack logs")}           Show recent output logs from the agent`,
   );
   console.log(
-    `    ${c.bold("npx -y hydrablack restart")}        Reinicia el agente y verifica conexión`,
+    `    ${c.bold("npx -y hydrablack restart")}        Restart the agent and verify connection`,
   );
-  console.log(`    ${c.bold("npx -y hydrablack stop")}           Detiene el agente local`);
+  console.log(`    ${c.bold("npx -y hydrablack stop")}           Stop the local background agent`);
   console.log(
-    `    ${c.bold("npx -y hydrablack uninstall")}      Desvincula y limpia ~/.hydrablack`,
+    `    ${c.bold("npx -y hydrablack uninstall")}      Unlink device and remove ~/.hydrablack`,
   );
   console.log("");
-  console.log("  Opciones:");
-  console.log("    --full                 Permitir acceso a la unidad/raíz completa");
-  console.log("    --force                Forzar nueva vinculación de dispositivo");
-  console.log("    --token <hb_pair_...>  Vincular sin navegador (CI / VPS headless)");
-  console.log("    --no-autostart         No registrar inicio automático del sistema");
-  console.log("    --disable-ota          Desactivar auto-actualización OTA");
-  console.log("    -v, --version          Mostrar versión");
-  console.log("    -h, --help             Mostrar esta ayuda");
+  console.log("  Options:");
+  console.log("    --full                 Allow access to the full filesystem / root drive");
+  console.log("    --force                Force a fresh device pairing");
+  console.log("    --token <hb_pair_...>  Pair headlessly without a browser (CI / VPS)");
+  console.log("    --no-autostart         Do not register OS login autostart");
+  console.log("    --disable-ota          Disable automatic OTA agent updates");
+  console.log("    -v, --version          Show CLI version");
+  console.log("    -h, --help             Show this help message");
   console.log("");
 }
 
 function installBundledAgent(agentPath) {
   if (!fs.existsSync(BUNDLED_AGENT_PATH)) {
-    throw new Error(`No se encontró el agente empaquetado en ${BUNDLED_AGENT_PATH}`);
+    throw new Error(`Bundled agent not found at ${BUNDLED_AGENT_PATH}`);
   }
   const source = fs.readFileSync(BUNDLED_AGENT_PATH, "utf8");
   writeFileAtomic(agentPath, source, 0o755);
@@ -143,43 +143,43 @@ function installBundledAgent(agentPath) {
 function printConnectedSummary({ name, runnerId, appUrl, allowedRoots }) {
   console.log("");
   console.log(c.dim("  ─────────────────────────────────────────────────────────────────"));
-  console.log(`  ${c.green("✔")}  ${c.bold("HYDRABLACK MCP CONECTADO Y EN LÍNEA")}`);
+  console.log(`  ${c.green("✔")}  ${c.bold("HYDRABLACK MCP CONNECTED AND ONLINE")}`);
   console.log(c.dim("  ─────────────────────────────────────────────────────────────────"));
-  console.log(`    ${c.dim("Dispositivo:")}     ${name} (${runnerId})`);
-  console.log(`    ${c.dim("Estado:")}          ${c.green("● En línea en segundo plano")}`);
-  console.log(`    ${c.dim("Carpetas:")}        ${allowedRoots.join(", ")}`);
-  console.log(`    ${c.dim("Endpoint MCP:")}    ${appUrl}/mcp`);
-  console.log(`    ${c.dim("Comandos:")}        npx -y hydrablack status | logs | uninstall`);
+  console.log(`    ${c.dim("Device:")}          ${name} (${runnerId})`);
+  console.log(`    ${c.dim("Status:")}          ${c.green("● Online in background")}`);
+  console.log(`    ${c.dim("Folders:")}         ${allowedRoots.join(", ")}`);
+  console.log(`    ${c.dim("MCP Endpoint:")}    ${appUrl}/mcp`);
+  console.log(`    ${c.dim("Commands:")}        npx -y hydrablack status | logs | uninstall`);
   console.log("");
-  console.log("  Listo para usar con Gemini, Claude, ChatGPT y Meta Muse.");
-  console.log(c.dim("  Puedes cerrar esta terminal con seguridad."));
+  console.log("  Ready to use with Gemini, Claude, ChatGPT, and Meta Muse.");
+  console.log(c.dim("  You can safely close this terminal."));
   console.log("");
 }
 
 function printStartFailure(result, errLogPath) {
   console.error("");
   if (result.reason === "exited") {
-    console.error(`  ${c.red("✖")} ${c.bold("El agente local se detuvo al iniciar.")}`);
+    console.error(`  ${c.red("✖")} ${c.bold("The local agent stopped unexpectedly on startup.")}`);
   } else {
     console.error(
-      `  ${c.yellow("!")} ${c.bold("El agente arrancó localmente pero aún no responde en línea en el servidor.")}`,
+      `  ${c.yellow("!")} ${c.bold("The agent started locally, but is not online on the server yet.")}`,
     );
     console.error(
       c.dim(
-        "    Verifica tu conexión a internet, proxy o firewall saliente hacia HTTPS (puerto 443).",
+        "    Check your internet connection, proxy, or outbound HTTPS (port 443) firewall rules.",
       ),
     );
   }
   if (result.errorTail) {
     console.error("");
-    console.error(c.dim("  Detalle de runner-err.log:"));
+    console.error(c.dim("  runner-err.log tail:"));
     for (const line of result.errorTail.split("\n").slice(-10)) {
       console.error(`    ${c.red(line)}`);
     }
   }
   console.error("");
-  console.error(c.dim(`  Log completo: ${errLogPath}`));
-  console.error(c.dim("  Ejecuta: npx -y hydrablack logs"));
+  console.error(c.dim(`  Full log: ${errLogPath}`));
+  console.error(c.dim("  Run: npx -y hydrablack logs"));
   console.error("");
 }
 
@@ -252,7 +252,7 @@ async function runConnect(flags) {
   const hardwareFingerprint = computeHardwareFingerprint();
 
   if (!pairingToken) {
-    console.log(`  ${c.dim("[1/2]")} Iniciando vinculación segura con tu navegador...`);
+    console.log(`  ${c.dim("[1/2]")} Starting secure browser pairing...`);
     const devRes = await fetch(`${appUrl}/api/runners/device`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -266,17 +266,13 @@ async function runConnect(flags) {
 
     const devJson = await devRes.json().catch(() => ({}));
     if (!devRes.ok || !devJson.deviceCode || !devJson.userCode || !devJson.verificationUrl) {
-      throw new Error(
-        devJson.error || `No se pudo iniciar la vinculación (HTTP ${devRes.status}).`,
-      );
+      throw new Error(devJson.error || `Failed to start browser pairing (HTTP ${devRes.status}).`);
     }
 
     const safeVerifyUrl = assertSafeVerificationUrl(devJson.verificationUrl, appUrl);
     console.log("");
-    console.log(
-      `  │  ${c.green("●")} ${c.dim("Código de vinculación:")}  ${c.bold(devJson.userCode)}`,
-    );
-    console.log(`  │    ${c.dim("Enlace:")} ${safeVerifyUrl}`);
+    console.log(`  │  ${c.green("●")} ${c.dim("Pairing code:")}  ${c.bold(devJson.userCode)}`);
+    console.log(`  │    ${c.dim("Link:")} ${safeVerifyUrl}`);
     console.log("");
 
     openUrlInBrowser(safeVerifyUrl);
@@ -290,7 +286,7 @@ async function runConnect(flags) {
       const elapsedSec = Math.floor((Date.now() - startedAt) / 1000);
       if (process.stdout.isTTY) {
         process.stdout.write(
-          `\r  ${c.green(frames[attempt % frames.length])} ${c.dim(`Esperando autorización en tu navegador (${elapsedSec}s)...   `)}`,
+          `\r  ${c.green(frames[attempt % frames.length])} ${c.dim(`Waiting for authorization in your browser (${elapsedSec}s)...   `)}`,
         );
       }
 
@@ -303,7 +299,7 @@ async function runConnect(flags) {
 
       if (!pollRes) continue;
       if (pollRes.status === 404) {
-        throw new Error("El código de vinculación expiró. Ejecuta el comando nuevamente.");
+        throw new Error("Pairing code expired. Please run the command again.");
       }
       if (!pollRes.ok) continue;
 
@@ -312,22 +308,22 @@ async function runConnect(flags) {
         pairingToken = pollJson.pairingToken;
         if (process.stdout.isTTY) {
           process.stdout.write(
-            `\r  ${c.green("✔")} Autorización confirmada correctamente.                  \n`,
+            `\r  ${c.green("✔")} Authorization confirmed successfully.                  \n`,
           );
         } else {
-          console.log("  ✔ Autorización confirmada correctamente.");
+          console.log("  ✔ Authorization confirmed successfully.");
         }
         break;
       }
     }
 
     if (!pairingToken) {
-      throw new Error("Tiempo de espera agotado para autorizar el equipo.");
+      throw new Error("Timed out waiting for device authorization.");
     }
   }
 
   // 2. Pair with Gateway
-  console.log(`  ${c.dim("[2/2]")} Conectando tu equipo y verificando sesión en vivo...`);
+  console.log(`  ${c.dim("[2/2]")} Connecting your machine and verifying live session...`);
   const pairRes = await fetch(`${gatewayUrl}/runners/pair`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -343,9 +339,7 @@ async function runConnect(flags) {
 
   const pairJson = await pairRes.json().catch(() => ({}));
   if (!pairRes.ok || !pairJson.ok || !pairJson.runnerId || !pairJson.runnerToken) {
-    throw new Error(
-      pairJson.error || `Error al emparejar con el gateway (HTTP ${pairRes.status}).`,
-    );
+    throw new Error(pairJson.error || `Failed to pair with gateway (HTTP ${pairRes.status}).`);
   }
 
   const rootDrive = path.parse(os.homedir()).root || "/";
@@ -405,8 +399,8 @@ async function runStatus(flags) {
   const cfg = readConfigSafe(paths.configPath);
   printHeader();
   if (!cfg?.runnerId || !cfg?.runnerToken) {
-    console.log(`  ${c.yellow("●")} Este equipo aún no está vinculado.`);
-    console.log(`    Ejecuta: ${c.bold("npx -y hydrablack")}`);
+    console.log(`  ${c.yellow("●")} This machine is not linked yet.`);
+    console.log(`    Run: ${c.bold("npx -y hydrablack")}`);
     console.log("");
     return;
   }
@@ -420,25 +414,25 @@ async function runStatus(flags) {
     runnerToken: cfg.runnerToken,
   });
 
-  console.log(`    ${c.dim("Dispositivo:")}     ${server.name || os.hostname()} (${cfg.runnerId})`);
+  console.log(`    ${c.dim("Device:")}          ${server.name || os.hostname()} (${cfg.runnerId})`);
   console.log(
-    `    ${c.dim("Proceso local:")}   ${localAlive ? c.green(`Activo (PID ${pid})`) : c.red("Detenido")}`,
+    `    ${c.dim("Local process:")}   ${localAlive ? c.green(`Running (PID ${pid})`) : c.red("Stopped")}`,
   );
   console.log(
-    `    ${c.dim("Estado remoto:")}   ${
+    `    ${c.dim("Remote status:")}   ${
       server.online
-        ? c.green("● En línea")
+        ? c.green("● Online")
         : server.linked
-          ? c.yellow("○ Desconectado")
-          : c.red("✖ No vinculado o revocado")
+          ? c.yellow("○ Disconnected")
+          : c.red("✖ Unlinked or revoked")
     }`,
   );
   if (Array.isArray(cfg.allowedRoots)) {
-    console.log(`    ${c.dim("Carpetas:")}        ${cfg.allowedRoots.join(", ")}`);
+    console.log(`    ${c.dim("Folders:")}         ${cfg.allowedRoots.join(", ")}`);
   }
   console.log("");
   if (!localAlive || !server.online) {
-    console.log(`  Para reconectar ejecuta: ${c.bold("npx -y hydrablack restart")}`);
+    console.log(`  To reconnect run: ${c.bold("npx -y hydrablack restart")}`);
     console.log("");
   }
 }
@@ -450,10 +444,10 @@ async function runLogs() {
   const err = readNewLogTail(paths.errLogPath, 0, 8192);
 
   console.log(c.bold("  ── runner.log ──"));
-  console.log(out || c.dim("  (sin registros)"));
+  console.log(out || c.dim("  (no logs yet)"));
   console.log("");
   console.log(c.bold("  ── runner-err.log ──"));
-  console.log(err || c.dim("  (sin errores)"));
+  console.log(err || c.dim("  (no errors)"));
   console.log("");
 }
 
@@ -462,8 +456,8 @@ async function runStop() {
   const hadPid = await stopDaemonProcess(paths.pidPath);
   console.log(
     hadPid
-      ? `  ${c.green("✔")} Agente HydraBlack detenido.`
-      : `  ${c.dim("No había ningún agente en ejecución.")}`,
+      ? `  ${c.green("✔")} HydraBlack agent stopped.`
+      : `  ${c.dim("No running agent found.")}`,
   );
 }
 
@@ -530,7 +524,7 @@ async function runUninstall(flags) {
   }
 
   fs.rmSync(paths.installDir, { recursive: true, force: true });
-  console.log(`  ${c.green("✔")} HydraBlack MCP desinstalado completamente (cero residuos).`);
+  console.log(`  ${c.green("✔")} HydraBlack MCP completely uninstalled (zero leftovers).`);
   console.log("");
 }
 
@@ -570,7 +564,7 @@ async function main() {
       await runUninstall(flags);
       break;
     default:
-      console.error(`  ${c.red("✖")} Comando desconocido: ${command}`);
+      console.error(`  ${c.red("✖")} Unknown command: ${command}`);
       printHelp();
       process.exit(1);
   }

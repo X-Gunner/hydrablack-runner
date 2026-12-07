@@ -34,8 +34,8 @@ foreach ($line in $LogoLines) {
 }
 Write-Host ""
 Write-Host "  HYDRABLACK MCP" -NoNewline -ForegroundColor White
-Write-Host "  ·  v5.6.0  ·  Windows" -ForegroundColor DarkGray
-Write-Host "  Conexión cifrada punto a punto con tus asistentes de IA (Gemini, Claude, Muse y más)" -ForegroundColor DarkGray
+Write-Host "  ·  v5.6.1  ·  Windows" -ForegroundColor DarkGray
+Write-Host "  End-to-end encrypted bridge for your AI assistants (Gemini, Claude, ChatGPT & Muse)" -ForegroundColor DarkGray
 Write-Host "  ─────────────────────────────────────────────────────────────────────" -ForegroundColor DarkGray
 Write-Host ""
 
@@ -92,11 +92,11 @@ if (-not $Force -and -not $Token -and (Test-Path $ConfigPath)) {
                 Set-Content -Path $PidPath -Value $proc.Id -Encoding Ascii
                 Start-Sleep -Milliseconds 1800
                 if ($proc.HasExited) {
-                    Write-Host "  [ERROR] El agente local se detuvo al iniciar." -ForegroundColor Red
+                    Write-Host "  [ERROR] The local agent stopped on startup." -ForegroundColor Red
                     if (Test-Path $ErrLogPath) { Get-Content $ErrLogPath -Tail 10 | ForEach-Object { Write-Host "    $_" -ForegroundColor Red } }
                     return
                 }
-                # Registrar autoarranque silencioso en Windows (HKCU Run)
+                # Register silent autostart in Windows (HKCU Run)
                 if (-not $NoAutostart -and $env:HYDRABLACK_NO_AUTOSTART -ne "1") {
                     try {
                         $vbsPath = Join-Path $InstallDir "start-hidden.vbs"
@@ -107,20 +107,20 @@ if (-not $Force -and -not $Token -and (Test-Path $ConfigPath)) {
                 }
                 Write-Host "  ─────────────────────────────────────────────────────────────────────" -ForegroundColor DarkGray
                 Write-Host "  ✔  " -NoNewline -ForegroundColor Green
-                Write-Host "ESTE DISPOSITIVO YA ESTÁ VINCULADO Y EN LÍNEA" -ForegroundColor White
+                Write-Host "THIS DEVICE IS ALREADY LINKED AND ONLINE" -ForegroundColor White
                 Write-Host "  ─────────────────────────────────────────────────────────────────────" -ForegroundColor DarkGray
-                Write-Host "    Dispositivo:     " -NoNewline -ForegroundColor DarkGray
+                Write-Host "    Device:          " -NoNewline -ForegroundColor DarkGray
                 Write-Host "$LinkedName ($($ExistingCfg.runnerId))" -ForegroundColor White
-                Write-Host "    Herramientas:    " -NoNewline -ForegroundColor DarkGray
-                Write-Host "62 herramientas locales listas" -ForegroundColor White
-                Write-Host "    Estado:          " -NoNewline -ForegroundColor DarkGray
-                Write-Host "● Activo en segundo plano" -ForegroundColor Green
-                Write-Host "    Endpoint MCP:    " -NoNewline -ForegroundColor DarkGray
+                Write-Host "    Tools:           " -NoNewline -ForegroundColor DarkGray
+                Write-Host "62 local MCP tools ready" -ForegroundColor White
+                Write-Host "    Status:          " -NoNewline -ForegroundColor DarkGray
+                Write-Host "● Active in background" -ForegroundColor Green
+                Write-Host "    MCP Endpoint:    " -NoNewline -ForegroundColor DarkGray
                 Write-Host "$AppUrl/mcp" -ForegroundColor White
-                Write-Host "    Comandos CLI:    hydrablack-runner" -ForegroundColor DarkGray
+                Write-Host "    CLI Commands:    hydrablack-runner" -ForegroundColor DarkGray
                 Write-Host ""
-                Write-Host "  Listo para usar con tus asistentes de IA (Gemini, Claude, Muse y más)." -ForegroundColor White
-                Write-Host "  Puedes cerrar esta ventana de PowerShell con seguridad." -ForegroundColor DarkGray
+                Write-Host "  Ready to use with Gemini, Claude, ChatGPT, and Meta Muse." -ForegroundColor White
+                Write-Host "  You can safely close this PowerShell window." -ForegroundColor DarkGray
                 Write-Host ""
                 return
             }
@@ -142,7 +142,7 @@ if (-not $Token) {
             $MachineFp = ([System.BitConverter]::ToString($Sha.ComputeHash($Bytes)) -replace "-", "").ToLower()
         }
     } catch {}
-    Write-Step "1" "Iniciando vinculación segura con tu navegador..."
+    Write-Step "1" "Starting secure browser pairing..."
     try {
         $BodyObj = @{ hostname = $HostTmp; platform = $PlatTmp }
         if ($MachineFp) { $BodyObj.machineFingerprint = $MachineFp }
@@ -151,10 +151,10 @@ if (-not $Token) {
         Write-Host ""
         Write-Host "  │  " -NoNewline -ForegroundColor DarkGray
         Write-Host "● " -NoNewline -ForegroundColor Green
-        Write-Host "Código de vinculación:  " -NoNewline -ForegroundColor DarkGray
+        Write-Host "Pairing code:          " -NoNewline -ForegroundColor DarkGray
         Write-Host "$($DevRes.userCode)" -ForegroundColor White
         Write-Host "  │    " -NoNewline -ForegroundColor DarkGray
-        Write-Host "Enlace: " -NoNewline -ForegroundColor DarkGray
+        Write-Host "Link: " -NoNewline -ForegroundColor DarkGray
         Write-Host "$($DevRes.verificationUrl)" -ForegroundColor White
         Write-Host ""
         Start-Process $DevRes.verificationUrl -ErrorAction SilentlyContinue
@@ -165,7 +165,7 @@ if (-not $Token) {
                 $sec = [math]::Floor(($i * 2.5) + ($s * 0.25))
                 Write-Host -NoNewline "`r  " -ForegroundColor DarkGray
                 Write-Host -NoNewline "$ch " -ForegroundColor Green
-                Write-Host -NoNewline "Esperando autorización en el navegador (${sec}s)...   " -ForegroundColor DarkGray
+                Write-Host -NoNewline "Waiting for browser authorization (${sec}s)...   " -ForegroundColor DarkGray
                 Start-Sleep -Milliseconds 250
             }
             try {
@@ -173,30 +173,30 @@ if (-not $Token) {
                 if ($Poll.status -eq "authorized" -and $Poll.pairingToken) {
                     $Token = $Poll.pairingToken
                     Write-Host -NoNewline "`r  ✔ " -ForegroundColor Green
-                    Write-Host "Autorización confirmada correctamente.              " -ForegroundColor White
+                    Write-Host "Authorization confirmed successfully.              " -ForegroundColor White
                     break
                 }
             } catch {}
         }
     } catch {
         Write-Host ""
-        Write-Host "  [ERROR] No se pudo iniciar la vinculación: $_" -ForegroundColor Red
+        Write-Host "  [ERROR] Failed to start pairing: $_" -ForegroundColor Red
         return
     }
 }
 
 if (-not $Token) {
     Write-Host ""
-    Write-Host "  [ERROR] Tiempo de espera agotado para autorizar el equipo." -ForegroundColor Red
+    Write-Host "  [ERROR] Timed out waiting for device authorization." -ForegroundColor Red
     return
 }
 
-# 2. Configurar Directorio y Entorno
+# 2. Configure directory and runtime
 if (-not (Test-Path $BinDir)) {
     New-Item -ItemType Directory -Path $BinDir -Force | Out-Null
 }
 
-Write-Step "2" "Conectando tu equipo con HydraBlack MCP..."
+Write-Step "2" "Connecting your machine to HydraBlack MCP..."
 
 $nodeCmd = Get-Command node -ErrorAction SilentlyContinue
 $sysNodeOk = $false
@@ -215,7 +215,7 @@ if (-not $sysNodeOk -and -not (Test-Path $localNode)) {
         try {
             Start-Process -FilePath "winget" -ArgumentList "install", "OpenJS.NodeJS.LTS", "-h", "--accept-package-agreements", "--accept-source-agreements" -Wait -NoNewWindow
         } catch {
-            Write-Host "[ERROR] Por favor descarga Node.js 18+ desde https://nodejs.org" -ForegroundColor Red
+            Write-Host "[ERROR] Please download Node.js 18+ from https://nodejs.org" -ForegroundColor Red
             return
         }
     }
@@ -223,7 +223,7 @@ if (-not $sysNodeOk -and -not (Test-Path $localNode)) {
 
 $nodeExe = if (Test-Path $localNode) { $localNode } else { "node" }
 
-# 3. Emparejar con el Gateway
+# 3. Pair with Gateway
 $HostName = $env:COMPUTERNAME
 if (-not $HostName) { $HostName = [System.Net.Dns]::GetHostName() }
 $Platform = "win32-" + ($env:PROCESSOR_ARCHITECTURE.ToLower())
@@ -233,19 +233,19 @@ $Body = @{
     pairingToken = $Token
     hostname = $HostName
     platform = $Platform
-    version = "5.6.0"
+    version = "5.6.1"
     hardwareFingerprint = $HwFp
 } | ConvertTo-Json
 
 try {
     $PairRes = Invoke-RestMethod -Method Post -Uri "$GatewayUrl/runners/pair" -ContentType "application/json" -Body $Body
 } catch {
-    Write-Host "[ERROR] No se pudo emparejar con el Gateway: $_" -ForegroundColor Red
+    Write-Host "[ERROR] Failed to pair with Gateway: $_" -ForegroundColor Red
     return
 }
 
 if (-not $PairRes.ok -or -not $PairRes.runnerId -or -not $PairRes.runnerToken) {
-    Write-Host "[ERROR] Respuesta inválida del gateway: $($PairRes.error)" -ForegroundColor Red
+    Write-Host "[ERROR] Invalid gateway response: $($PairRes.error)" -ForegroundColor Red
     return
 }
 
@@ -314,7 +314,7 @@ for ($check = 0; $check -lt 10; $check++) {
     Start-Sleep -Milliseconds 500
     if ($proc.HasExited) {
         Write-Host ""
-        Write-Host "  [ERROR] El agente local se detuvo al iniciar." -ForegroundColor Red
+        Write-Host "  [ERROR] The local agent stopped on startup." -ForegroundColor Red
         if (Test-Path $ErrLogPath) {
             Get-Content $ErrLogPath -Tail 10 | ForEach-Object { Write-Host "    $_" -ForegroundColor Red }
         }
@@ -332,11 +332,11 @@ for ($check = 0; $check -lt 10; $check++) {
 
 if (-not $isOnline) {
     Write-Host ""
-    Write-Host "  [AVISO] El proceso inició (PID $($proc.Id)), pero aún no se confirma en línea en el servidor." -ForegroundColor Yellow
+    Write-Host "  [WARN] Process started (PID $($proc.Id)), but is not confirmed online on the server yet." -ForegroundColor Yellow
     if (Test-Path $ErrLogPath) {
         Get-Content $ErrLogPath -Tail 8 | ForEach-Object { Write-Host "    $_" -ForegroundColor Yellow }
     }
-    Write-Host "  Revisa tu firewall/antivirus o ejecuta: npx -y hydrablack status" -ForegroundColor DarkGray
+    Write-Host "  Check your firewall/antivirus or run: npx -y hydrablack status" -ForegroundColor DarkGray
     Write-Host ""
     return
 }
@@ -344,19 +344,19 @@ if (-not $isOnline) {
 Write-Host ""
 Write-Host "  ─────────────────────────────────────────────────────────────────────" -ForegroundColor DarkGray
 Write-Host "  ✔  " -NoNewline -ForegroundColor Green
-Write-Host "HYDRABLACK MCP INSTALADO Y EN LÍNEA" -ForegroundColor White
+Write-Host "HYDRABLACK MCP INSTALLED AND ONLINE" -ForegroundColor White
 Write-Host "  ─────────────────────────────────────────────────────────────────────" -ForegroundColor DarkGray
-Write-Host "    Dispositivo:     " -NoNewline -ForegroundColor DarkGray
+Write-Host "    Device:          " -NoNewline -ForegroundColor DarkGray
 Write-Host "$HostName ($($PairRes.runnerId))" -ForegroundColor White
-Write-Host "    Herramientas:    " -NoNewline -ForegroundColor DarkGray
-Write-Host "62 herramientas locales listas" -ForegroundColor White
-Write-Host "    Estado:          " -NoNewline -ForegroundColor DarkGray
-Write-Host "● Activo en segundo plano" -ForegroundColor Green
-Write-Host "    Endpoint MCP:    " -NoNewline -ForegroundColor DarkGray
+Write-Host "    Tools:           " -NoNewline -ForegroundColor DarkGray
+Write-Host "62 local MCP tools ready" -ForegroundColor White
+Write-Host "    Status:          " -NoNewline -ForegroundColor DarkGray
+Write-Host "● Active in background" -ForegroundColor Green
+Write-Host "    MCP Endpoint:    " -NoNewline -ForegroundColor DarkGray
 Write-Host "$AppUrl/mcp" -ForegroundColor White
-Write-Host "    Comandos CLI:    hydrablack-runner" -ForegroundColor DarkGray
-Write-Host "    Desinstalar:     irm '$AppUrl/uninstall.ps1' | iex" -ForegroundColor DarkGray
+Write-Host "    CLI Commands:    hydrablack-runner" -ForegroundColor DarkGray
+Write-Host "    Uninstall:       irm '$AppUrl/uninstall.ps1' | iex" -ForegroundColor DarkGray
 Write-Host ""
-Write-Host "  Listo para usar con tus asistentes de IA (Gemini, Claude, Muse y más)." -ForegroundColor White
-Write-Host "  Puedes cerrar esta ventana de PowerShell con seguridad." -ForegroundColor DarkGray
+Write-Host "  Ready to use with Gemini, Claude, ChatGPT, and Meta Muse." -ForegroundColor White
+Write-Host "  You can safely close this PowerShell window." -ForegroundColor DarkGray
 Write-Host ""
