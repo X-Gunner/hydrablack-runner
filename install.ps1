@@ -34,7 +34,7 @@ foreach ($line in $LogoLines) {
 }
 Write-Host ""
 Write-Host "  HYDRABLACK MCP" -NoNewline -ForegroundColor White
-Write-Host "  ·  v5.6.1  ·  Windows" -ForegroundColor DarkGray
+Write-Host "  ·  v5.6.3  ·  Windows" -ForegroundColor DarkGray
 Write-Host "  End-to-end encrypted bridge for your AI assistants (Gemini, Claude, ChatGPT & Muse)" -ForegroundColor DarkGray
 Write-Host "  ─────────────────────────────────────────────────────────────────────" -ForegroundColor DarkGray
 Write-Host ""
@@ -96,13 +96,33 @@ if (-not $Force -and -not $Token -and (Test-Path $ConfigPath)) {
                     if (Test-Path $ErrLogPath) { Get-Content $ErrLogPath -Tail 10 | ForEach-Object { Write-Host "    $_" -ForegroundColor Red } }
                     return
                 }
-                # Register silent autostart in Windows (HKCU Run)
+                # Register VBS-free silent autostart in Windows (Scheduled Task + HKCU Run fallback)
                 if (-not $NoAutostart -and $env:HYDRABLACK_NO_AUTOSTART -ne "1") {
                     try {
-                        $vbsPath = Join-Path $InstallDir "start-hidden.vbs"
-                        $vbsCode = "Set WshShell = CreateObject(""WScript.Shell"")" + [Environment]::NewLine + "WshShell.Run """"""$nodeExe"""" """"$AgentPath"""""", 0, False"
-                        [System.IO.File]::WriteAllText($vbsPath, $vbsCode, (New-Object System.Text.UTF8Encoding($false)))
-                        Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -Name "HydraBlackRunner" -Value "wscript.exe ""$vbsPath""" -ErrorAction SilentlyContinue
+                        $legacyVbs = Join-Path $InstallDir "start-hidden.vbs"
+                        if (Test-Path $legacyVbs) { Remove-Item $legacyVbs -Force -ErrorAction SilentlyContinue }
+                        $launcherPs1 = Join-Path $InstallDir "start-runner.ps1"
+                        $safeNodePs = $nodeExe.Replace("'", "''")
+                        $safeAgentPs = $AgentPath.Replace("'", "''")
+                        $safePidPs = $PidPath.Replace("'", "''")
+                        $safeLogPs = $LogPath.Replace("'", "''")
+                        $safeErrPs = $ErrLogPath.Replace("'", "''")
+                        $psLauncherCode = @(
+                            '$ErrorActionPreference = ''SilentlyContinue''',
+                            ('$NodeExe = ''' + $safeNodePs + ''''),
+                            ('$AgentPath = ''' + $safeAgentPs + ''''),
+                            ('$PidPath = ''' + $safePidPs + ''''),
+                            ('$LogPath = ''' + $safeLogPs + ''''),
+                            ('$ErrLogPath = ''' + $safeErrPs + ''''),
+                            'if (Test-Path $PidPath) { $ep = (Get-Content $PidPath -Raw).Trim(); if ($ep -match ''^\d+$'') { $p = Get-Process -Id ([int]$ep) -ErrorAction SilentlyContinue; if ($p -and $p.ProcessName -like ''node*'') { exit 0 } } }',
+                            '$q = ''"'' + $AgentPath + ''"''',
+                            '$pr = Start-Process -FilePath $NodeExe -ArgumentList $q -WindowStyle Hidden -RedirectStandardOutput $LogPath -RedirectStandardError $ErrLogPath -PassThru',
+                            'if ($pr -and $pr.Id) { Set-Content -Path $PidPath -Value $pr.Id -Encoding Ascii }'
+                        ) -join [Environment]::NewLine
+                        [System.IO.File]::WriteAllText($launcherPs1, $psLauncherCode, (New-Object System.Text.UTF8Encoding($false)))
+                        $launchCmd = "powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File ""$launcherPs1"""
+                        try { & schtasks.exe /Create /F /SC ONLOGON /RL LIMITED /TN "HydraBlackRunner" /TR $launchCmd 2>$null | Out-Null } catch {}
+                        Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -Name "HydraBlackRunner" -Value $launchCmd -ErrorAction SilentlyContinue
                     } catch {}
                 }
                 Write-Host "  ─────────────────────────────────────────────────────────────────────" -ForegroundColor DarkGray
@@ -233,7 +253,7 @@ $Body = @{
     pairingToken = $Token
     hostname = $HostName
     platform = $Platform
-    version = "5.6.1"
+    version = "5.6.3"
     hardwareFingerprint = $HwFp
 } | ConvertTo-Json
 
@@ -302,10 +322,30 @@ Set-Content -Path $PidPath -Value $proc.Id -Encoding Ascii
 
 if (-not $NoAutostart -and $env:HYDRABLACK_NO_AUTOSTART -ne "1") {
     try {
-        $vbsPath = Join-Path $InstallDir "start-hidden.vbs"
-        $vbsCode = "Set WshShell = CreateObject(""WScript.Shell"")" + [Environment]::NewLine + "WshShell.Run """"""$nodeExe"""" """"$AgentPath"""""", 0, False"
-        [System.IO.File]::WriteAllText($vbsPath, $vbsCode, (New-Object System.Text.UTF8Encoding($false)))
-        Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -Name "HydraBlackRunner" -Value "wscript.exe ""$vbsPath""" -ErrorAction SilentlyContinue
+        $legacyVbs = Join-Path $InstallDir "start-hidden.vbs"
+        if (Test-Path $legacyVbs) { Remove-Item $legacyVbs -Force -ErrorAction SilentlyContinue }
+        $launcherPs1 = Join-Path $InstallDir "start-runner.ps1"
+        $safeNodePs = $nodeExe.Replace("'", "''")
+        $safeAgentPs = $AgentPath.Replace("'", "''")
+        $safePidPs = $PidPath.Replace("'", "''")
+        $safeLogPs = $LogPath.Replace("'", "''")
+        $safeErrPs = $ErrLogPath.Replace("'", "''")
+        $psLauncherCode = @(
+            '$ErrorActionPreference = ''SilentlyContinue''',
+            ('$NodeExe = ''' + $safeNodePs + ''''),
+            ('$AgentPath = ''' + $safeAgentPs + ''''),
+            ('$PidPath = ''' + $safePidPs + ''''),
+            ('$LogPath = ''' + $safeLogPs + ''''),
+            ('$ErrLogPath = ''' + $safeErrPs + ''''),
+            'if (Test-Path $PidPath) { $ep = (Get-Content $PidPath -Raw).Trim(); if ($ep -match ''^\d+$'') { $p = Get-Process -Id ([int]$ep) -ErrorAction SilentlyContinue; if ($p -and $p.ProcessName -like ''node*'') { exit 0 } } }',
+            '$q = ''"'' + $AgentPath + ''"''',
+            '$pr = Start-Process -FilePath $NodeExe -ArgumentList $q -WindowStyle Hidden -RedirectStandardOutput $LogPath -RedirectStandardError $ErrLogPath -PassThru',
+            'if ($pr -and $pr.Id) { Set-Content -Path $PidPath -Value $pr.Id -Encoding Ascii }'
+        ) -join [Environment]::NewLine
+        [System.IO.File]::WriteAllText($launcherPs1, $psLauncherCode, (New-Object System.Text.UTF8Encoding($false)))
+        $launchCmd = "powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File ""$launcherPs1"""
+        try { & schtasks.exe /Create /F /SC ONLOGON /RL LIMITED /TN "HydraBlackRunner" /TR $launchCmd 2>$null | Out-Null } catch {}
+        Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -Name "HydraBlackRunner" -Value $launchCmd -ErrorAction SilentlyContinue
     } catch {}
 }
 

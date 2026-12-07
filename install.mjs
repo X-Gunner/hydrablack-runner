@@ -31,7 +31,7 @@ async function main() {
       pairingToken: pairToken,
       hostname,
       platform,
-      version: "5.6.1",
+      version: "5.6.3",
     }),
   });
 

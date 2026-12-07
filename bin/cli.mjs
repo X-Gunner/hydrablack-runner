@@ -225,6 +225,11 @@ async function runConnect(flags) {
             agentPath: paths.agentPath,
             installDir: paths.installDir,
             vbsPath: paths.vbsPath,
+            ps1Path: paths.ps1Path,
+            pidPath: paths.pidPath,
+            logPath: paths.logPath,
+            errLogPath: paths.errLogPath,
+            alreadyRunning: startRes.ok,
           });
         }
         if (!startRes.ok) {
@@ -378,6 +383,11 @@ async function runConnect(flags) {
       agentPath: paths.agentPath,
       installDir: paths.installDir,
       vbsPath: paths.vbsPath,
+      ps1Path: paths.ps1Path,
+      pidPath: paths.pidPath,
+      logPath: paths.logPath,
+      errLogPath: paths.errLogPath,
+      alreadyRunning: startRes.ok,
     });
   }
 
@@ -504,7 +514,7 @@ async function runUninstall(flags) {
   printHeader();
 
   await stopDaemonProcess(paths.pidPath);
-  removeAutostart({ vbsPath: paths.vbsPath });
+  removeAutostart({ vbsPath: paths.vbsPath, ps1Path: paths.ps1Path });
 
   if (cfg?.runnerId && cfg?.runnerToken) {
     try {

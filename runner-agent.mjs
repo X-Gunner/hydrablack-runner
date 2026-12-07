@@ -37,7 +37,9 @@ async function maybePerformOtaUpdate(gatewayUrl, remoteVersion, autoUpdateEnable
     const scriptPath = process.argv[1];
     if (!scriptPath) return;
     console.log("[hydrablack-runner] Actualización OTA detectada (" + AGENT_VERSION + " -> " + remoteVersion + ")...");
-    const res = await fetch(gatewayUrl + "/runner-agent.mjs");
+    const res = await fetch(gatewayUrl + "/runner-agent.mjs", {
+      signal: AbortSignal.timeout(20_000),
+    });
     if (!res.ok) return;
     const expectedSha256 = (res.headers.get("x-runner-sha256") || "").trim().toLowerCase();
     const code = await res.text();
@@ -55,6 +57,25 @@ async function maybePerformOtaUpdate(gatewayUrl, remoteVersion, autoUpdateEnable
     await fs.writeFile(tmpPath, code, { mode: 0o755 });
     await fs.rename(tmpPath, scriptPath);
     console.log("[hydrablack-runner] Agente actualizado a " + remoteVersion + ". Reiniciando...");
+    // When running outside a process supervisor (systemd / launchd), self-spawn the updated script
+    // before exiting so Windows and standalone background daemons come back online automatically.
+    const underSupervisor = Boolean(process.env.INVOCATION_ID || process.env.XPC_SERVICE_NAME);
+    if (!underSupervisor) {
+      try {
+        const nextChild = spawn(process.execPath, [scriptPath], {
+          detached: true,
+          stdio: "ignore",
+          windowsHide: true,
+          env: process.env,
+        });
+        nextChild.unref();
+      } catch (spawnErr) {
+        console.error(
+          "[hydrablack-runner] No se pudo relanzar tras OTA:",
+          spawnErr instanceof Error ? spawnErr.message : spawnErr,
+        );
+      }
+    }
     process.exit(0);
   } catch (err) {
     console.error("[hydrablack-runner] Fallo OTA no crítico:", err instanceof Error ? err.message : err);
@@ -2307,8 +2328,21 @@ async function executeTool(tool, params, allowedRoots) {
   }
 }
 
+const POLL_TIMEOUT_MS = 60_000;
+const RESULT_TIMEOUT_MS = 20_000;
+
 async function main() {
   const cfg = await loadConfig();
+  // Persist current PID so `status` / `stop` and Windows autostart dedup stay accurate after reboots
+  try {
+    await fs.mkdir(HYDRABLACK_DIR, { recursive: true });
+    await fs.writeFile(path.join(HYDRABLACK_DIR, "runner.pid"), String(process.pid), {
+      encoding: "utf8",
+      mode: 0o600,
+    });
+  } catch {
+    // Non-fatal if PID file cannot be updated
+  }
   console.log("[hydrablack-runner] Conectado como " + cfg.runnerId + " -> " + cfg.gatewayUrl);
   console.log("[hydrablack-runner] Carpetas permitidas: " + cfg.allowedRoots.join(", "));
 
@@ -2319,6 +2353,8 @@ async function main() {
         {
           method: "GET",
           headers: { Authorization: "Bearer " + cfg.runnerToken },
+          // Must exceed gateway RUNNER_LONG_POLL_MS (45s) while recovering from half-open laptop sleep sockets
+          signal: AbortSignal.timeout(POLL_TIMEOUT_MS),
         },
       );
 
@@ -2352,26 +2388,40 @@ async function main() {
           error = err instanceof Error ? err.message : String(err);
         }
 
-        await fetch(cfg.gatewayUrl + "/runners/result", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: "Bearer " + cfg.runnerToken,
-          },
-          body: JSON.stringify({
-            runnerId: cfg.runnerId,
-            jobId: job.id,
-            ok,
-            result,
-            error,
-          }),
-        }).catch((err) => {
-          console.error("[hydrablack-runner] Error enviando resultado:", err);
+        const resultPayload = JSON.stringify({
+          runnerId: cfg.runnerId,
+          jobId: job.id,
+          ok,
+          result,
+          error,
         });
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+          try {
+            const postRes = await fetch(cfg.gatewayUrl + "/runners/result", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: "Bearer " + cfg.runnerToken,
+              },
+              body: resultPayload,
+              signal: AbortSignal.timeout(RESULT_TIMEOUT_MS),
+            });
+            if (postRes.ok || postRes.status < 500) break;
+          } catch (err) {
+            if (attempt === 1) {
+              console.error("[hydrablack-runner] Error enviando resultado:", err);
+            }
+          }
+          await new Promise((r) => setTimeout(r, 1500));
+        }
       })();
     } catch (err) {
-      console.error("[hydrablack-runner] Error de conexión:", err instanceof Error ? err.message : err);
-      await new Promise((r) => setTimeout(r, 4000));
+      const msg = err instanceof Error ? err.message : String(err);
+      const isExpectedTimeout = err instanceof Error && err.name === "TimeoutError";
+      if (!isExpectedTimeout) {
+        console.error("[hydrablack-runner] Error de conexión:", msg);
+      }
+      await new Promise((r) => setTimeout(r, isExpectedTimeout ? 500 : 4000));
     }
   }
 }

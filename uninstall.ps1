@@ -48,7 +48,8 @@ foreach ($d in @($installDir, $legacyDir)) {
     }
 }
 
-# 3. Remove Windows autostart and clean user PATH
+# 3. Remove Windows autostart (Scheduled Task + Run key) and clean user PATH
+try { & schtasks.exe /Delete /TN "HydraBlackRunner" /F 2>$null | Out-Null } catch {}
 Remove-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -Name "HydraBlackRunner" -ErrorAction SilentlyContinue
 $userPath = [System.Environment]::GetEnvironmentVariable("Path", "User")
 if ($userPath) {

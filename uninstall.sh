@@ -39,6 +39,7 @@ if command -v systemctl >/dev/null 2>&1; then
   rm -f "$HOME/.config/systemd/user/hydrablack-runner.service" >/dev/null 2>&1 || true
   systemctl --user daemon-reload >/dev/null 2>&1 || true
 fi
+rm -f "$HOME/.config/autostart/hydrablack-runner.desktop" >/dev/null 2>&1 || true
 
 if [ "$(uname -s)" = "Darwin" ]; then
   PLIST="$HOME/Library/LaunchAgents/com.hydrablack.runner.plist"

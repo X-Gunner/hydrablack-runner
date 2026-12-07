@@ -36,7 +36,7 @@ print_banner() {
     sleep 0.025
   done
   echo -e ""
-  echo -e "  ${WHITE}HYDRABLACK MCP${NC}  ${GRAY}·  v5.6.1  ·  $(uname -s) ($(uname -m))${NC}"
+  echo -e "  ${WHITE}HYDRABLACK MCP${NC}  ${GRAY}·  v5.6.3  ·  $(uname -s) ($(uname -m))${NC}"
   echo -e "  ${GRAY}End-to-end encrypted bridge for your AI assistants (Gemini, Claude, ChatGPT & Muse)${NC}"
   echo -e "  ${GRAY}─────────────────────────────────────────────────────────────────────${NC}"
   echo -e ""
@@ -255,7 +255,7 @@ console.log(crypto.createHash("sha256").update([mid,os.hostname(),os.userInfo().
 
 PAIR_RESPONSE="$(curl -fsSL -X POST "$GATEWAY_URL/runners/pair" \
   -H "Content-Type: application/json" \
-  -d "{\"pairingToken\":\"$PAIR_TOKEN\",\"hostname\":\"$HOST_NAME\",\"platform\":\"$OS_PLATFORM\",\"version\":\"5.6.1\",\"hardwareFingerprint\":\"$HW_FP\"}" || true)"
+  -d "{\"pairingToken\":\"$PAIR_TOKEN\",\"hostname\":\"$HOST_NAME\",\"platform\":\"$OS_PLATFORM\",\"version\":\"5.6.3\",\"hardwareFingerprint\":\"$HW_FP\"}" || true)"
 
 if [ -z "$PAIR_RESPONSE" ]; then
   echo -e "${RED}[ERROR] Could not connect to Gateway at $GATEWAY_URL.${NC}"
@@ -449,7 +449,22 @@ EOF
   systemctl --user restart hydrablack-runner.service >/dev/null 2>&1 || true
 
 else
-  # Daemon fallback con PID
+  # Daemon fallback with PID + XDG desktop autostart for Linux desktops without systemd --user
+  if [ "$OS" = "Linux" ] && [ -n "${HOME:-}" ]; then
+    AUTOSTART_DIR="$HOME/.config/autostart"
+    mkdir -p "$AUTOSTART_DIR" 2>/dev/null || true
+    cat > "$AUTOSTART_DIR/hydrablack-runner.desktop" << EOF
+[Desktop Entry]
+Type=Application
+Name=HydraBlack MCP Runner
+Comment=Local encrypted MCP agent for HydraBlack
+Exec="$NODE_BIN" "$INSTALL_DIR/agent.mjs"
+Terminal=false
+Hidden=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true
+EOF
+  fi
   pkill -f "$INSTALL_DIR/agent.mjs" >/dev/null 2>&1 || true
   nohup "$NODE_BIN" "$INSTALL_DIR/agent.mjs" > "$INSTALL_DIR/runner.log" 2>&1 < /dev/null &
   RUNNER_PID=$!

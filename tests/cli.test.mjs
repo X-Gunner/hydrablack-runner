@@ -11,6 +11,7 @@ import {
   assertSafeOriginUrl,
   assertSafeVerificationUrl,
   assertSupportedNodeVersion,
+  buildWindowsAutostartPs1,
   buildWindowsAutostartVbs,
   isProcessAlive,
   readConfigSafe,
@@ -68,6 +69,20 @@ describe("hydrablack CLI security & cross-platform invariants", () => {
       /WshShell\.Run """C:\\Program Files\\nodejs\\node\.exe"" ""C:\\Users\\Dennis Romero\\\.hydrablack\\agent\.mjsMsgBox 1""", 0, False/,
     );
     assert.equal(vbs.trim().split("\r\n").length, 2);
+  });
+
+  it("builds VBS-free Windows PowerShell autostart script safely escaping spaces, quotes, and newlines", () => {
+    const ps1 = buildWindowsAutostartPs1({
+      nodeExe: "C:\\Program Files\\nodejs\\node.exe\r\n",
+      agentPath: "C:\\Users\\O'Connor Dennis\\.hydrablack\\agent.mjs",
+      pidPath: "C:\\Users\\O'Connor Dennis\\.hydrablack\\runner.pid",
+      logPath: "C:\\Users\\O'Connor Dennis\\.hydrablack\\runner.log",
+      errLogPath: "C:\\Users\\O'Connor Dennis\\.hydrablack\\runner-err.log",
+    });
+    assert.match(ps1, /\$NodeExe = 'C:\\Program Files\\nodejs\\node\.exe'/);
+    assert.match(ps1, /\$AgentPath = 'C:\\Users\\O''Connor Dennis\\\.hydrablack\\agent\.mjs'/);
+    assert.match(ps1, /Get-Process -Id/);
+    assert.match(ps1, /-WindowStyle Hidden/);
   });
 
   it("writes config atomically without BOM and strips legacy BOM when reading", () => {
